@@ -192,10 +192,11 @@
   backface-visibility: hidden;
 }
 /* Emphasis is colour-only: a weight change would rewrap the line mid-reveal. */
-/* Every mark in the partner strip is flattened to one white silhouette: the
-   strip runs over live footage, where brand colours clash and muddy each other. */
+/* The strip runs over live footage, so the marks ship pre-flattened to white
+   with their knockouts cut out (see docs/agent-context.md). A CSS filter cannot
+   do that: brightness/invert paints sealed white details solid again. */
 .africa-partner-logo {
-  filter: brightness(0) invert(1) drop-shadow(0 2px 10px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.55));
 }
 
 .africa-narration-word--accent {
