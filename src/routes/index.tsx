@@ -11,15 +11,17 @@ const logo = "https://agenciaafrica.lovable.app/__l5e/assets-v1/42641b7a-09e8-4b
 const introLogo = "/africa-logo-official.png";
 const backgroundTrack = "/audio/trilha.mp3";
 const narrationUrl = "/audio/africa-narracao.mp3";
-const lionForestUrl = "https://agenciaafrica.lovable.app/__l5e/assets-v1/a63ba6d8-d96e-49bb-8500-0eda4f7ef079/lion-forest-01.mp4";
-const introVideoUrls = ["https://agenciaafrica.lovable.app/__l5e/assets-v1/5d3e8bd4-5e05-49fc-afdc-4ff9fd9c000b/africa-bg.mp4", lionForestUrl] as const;
+// Local 720p masters: the Pexels originals ran to 62-71 MB each and starved the
+// audio streams while they downloaded.
+const lionForestUrl = "/video/lion-forest.mp4";
+const introVideoUrls = ["/video/africa-bg.mp4", lionForestUrl] as const;
 const heroVideoUrls = [
   lionForestUrl,
-  "https://videos.pexels.com/video-files/7710515/7710515-hd_1920_1080_25fps.mp4",
-  "https://videos.pexels.com/video-files/37516159/15894554_2560_1440_30fps.mp4",
-  "https://videos.pexels.com/video-files/37515895/15894471_2560_1440_30fps.mp4",
-  "https://videos.pexels.com/video-files/11528208/11528208-uhd_1440_2562_30fps.mp4",
-  "https://videos.pexels.com/video-files/35884354/15219737_1440_2560_30fps.mp4",
+  "/video/savana.mp4",
+  "/video/lion-golden.mp4",
+  "/video/forest.mp4",
+  "/video/portrait-01.mp4",
+  "/video/portrait-02.mp4",
 ] as const;
 
 function SiteVideoBackdrop({ urls, active, opacity = 1 }: { urls: readonly string[]; active: boolean; opacity?: number }) {
@@ -28,8 +30,14 @@ function SiteVideoBackdrop({ urls, active, opacity = 1 }: { urls: readonly strin
   const incoming = useRef<number | null>(null);
   const pending = useRef<number | null>(null);
   const beginRef = useRef<(index: number) => void>(() => {});
+  const preRollTimers = useRef<number[]>([]);
   const [currentLayer, setCurrentLayer] = useState(0);
   const [incomingLayer, setIncomingLayer] = useState<number | null>(null);
+
+  useEffect(() => {
+    const timers = preRollTimers.current;
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, []);
 
   useEffect(() => {
     if (!active) {
@@ -44,7 +52,30 @@ function SiteVideoBackdrop({ urls, active, opacity = 1 }: { urls: readonly strin
     }
 
     let transitionTimer = 0;
-    const cycle = window.setInterval(() => begin((current.current + 1) % urls.length), 8000);
+    let holdTimer = 0;
+
+    /* Pull the clip that comes after the incoming one while the crossfade runs,
+       so the next hand-over never starts on an empty buffer. */
+    const warm = (index: number) => {
+      const video = videos.current[index];
+      if (!video) return;
+      video.preload = "auto";
+      // load() restarts the fetch and throws away buffered data, so only use it
+      // on a clip that has never been touched.
+      if (video.readyState === 0) video.load();
+    };
+
+    /* Hold each clip until just before it would have to restart, so a short clip
+       never loops while the viewer can see it. */
+    const hold = () => {
+      const video = videos.current[current.current];
+      const remaining = Number.isFinite(video?.duration ?? NaN)
+        ? (video as HTMLVideoElement).duration - (video as HTMLVideoElement).currentTime
+        : HOLD_MS / 1000;
+      const wait = Math.max(MIN_HOLD_MS, Math.min(HOLD_MS, (remaining - CROSSFADE_MS / 1000) * 1000));
+      holdTimer = window.setTimeout(() => begin((current.current + 1) % urls.length), wait);
+    };
+
     const begin = (index: number) => {
       if (incoming.current !== null || index === current.current) return;
       const next = videos.current[index];
@@ -57,9 +88,11 @@ function SiteVideoBackdrop({ urls, active, opacity = 1 }: { urls: readonly strin
       }
 
       pending.current = null;
+      if (next.ended) next.currentTime = 0;
       void next.play().catch(() => {});
       incoming.current = index;
       setIncomingLayer(index);
+      warm((index + 1) % urls.length);
       transitionTimer = window.setTimeout(() => {
         const previous = current.current;
         current.current = index;
@@ -67,14 +100,17 @@ function SiteVideoBackdrop({ urls, active, opacity = 1 }: { urls: readonly strin
         incoming.current = null;
         setIncomingLayer(null);
         videos.current[previous]?.pause();
-      }, 1250);
+        hold();
+      }, CROSSFADE_MS);
     };
     beginRef.current = begin;
 
     const first = videos.current[current.current];
     if (first && first.paused) void first.play().catch(() => {});
+    warm((current.current + 1) % urls.length);
+    hold();
     return () => {
-      window.clearInterval(cycle);
+      window.clearTimeout(holdTimer);
       window.clearTimeout(transitionTimer);
       beginRef.current = () => {};
       pending.current = null;
@@ -91,13 +127,28 @@ function SiteVideoBackdrop({ urls, active, opacity = 1 }: { urls: readonly strin
           ref={(element) => { videos.current[index] = element; }}
           src={src}
           muted
-          loop
           playsInline
           autoPlay={active && index === 0}
           preload={index === 0 ? "auto" : "none"}
           onCanPlay={() => {
             if (index === pending.current) beginRef.current(index);
             else if (active && index === current.current) void videos.current[index]?.play().catch(() => {});
+          }}
+          onEnded={() => {
+            const video = videos.current[index];
+            if (!video) return;
+            if (index === current.current || index === incoming.current) {
+              beginRef.current((index + 1) % urls.length);
+            }
+            // Re-prime while the layer is on its way out: seeking at show time
+            // would hand the viewer a stalled first frame.
+            video.currentTime = 0;
+            void video.play().catch(() => {});
+            preRollTimers.current.push(
+              window.setTimeout(() => {
+                if (index !== current.current && index !== incoming.current) video.pause();
+              }, PRE_ROLL_MS),
+            );
           }}
           onError={() => {
             const video = videos.current[index];
@@ -167,6 +218,10 @@ type Phase = "start" | "narrating" | "writing" | "logo" | "briefing";
 // stops. Calibrated against the shipped bed (-15.6 dBFS RMS): full sits just
 // under the page, ducked sits ~6 dB below the voice-over.
 const MUSIC_DUCKED = 0.2;
+const CROSSFADE_MS = 1250;
+const HOLD_MS = 8000;
+const MIN_HOLD_MS = 2500;
+const PRE_ROLL_MS = 1500;
 const MUSIC_FULL = 0.45;
 
 const volumeRamps = new WeakMap<HTMLAudioElement, number>();
@@ -808,7 +863,7 @@ function Index() {
               alt={partner.name}
               loading="lazy"
               decoding="async"
-              className="h-16 w-auto max-w-[180px] shrink-0 object-contain opacity-90 drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] transition duration-300 hover:opacity-100 sm:h-[4.5rem] lg:h-20"
+              className="africa-partner-logo h-16 w-auto max-w-[180px] shrink-0 object-contain opacity-90 transition duration-300 hover:opacity-100 sm:h-[4.5rem] lg:h-20"
             />
           ))}
         </InfiniteSlider>
