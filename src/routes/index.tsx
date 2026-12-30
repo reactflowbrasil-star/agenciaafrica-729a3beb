@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Fragment, useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { getNarrationFrame } from "@/lib/narration";
+import { NARRATION_EMPHASIS, getNarrationFrame } from "@/lib/narration";
 import { Preloader } from "@/components/layout/Preloader";
 import { Button } from "@/components/ui/button";
 import { InfiniteSlider } from "@/components/ui/infinite-slider";
@@ -9,7 +9,7 @@ import CinematicScrol from "@/components/ui/scroll-triggered-video-hero";
 import { DrawLineText } from "@/components/ui/draw-line-text";
 const logo = "https://agenciaafrica.lovable.app/__l5e/assets-v1/42641b7a-09e8-4bc3-996b-9634277af170/africa-logo.png";
 const introLogo = "/africa-logo-official.png";
-const backgroundTrack = "https://sexflow.com.br/sexflow/trilha.mp3";
+const backgroundTrack = "/audio/trilha.mp3";
 const narrationUrl = "/audio/africa-narracao.mp3";
 const lionForestUrl = "https://agenciaafrica.lovable.app/__l5e/assets-v1/a63ba6d8-d96e-49bb-8500-0eda4f7ef079/lion-forest-01.mp4";
 const introVideoUrls = ["https://agenciaafrica.lovable.app/__l5e/assets-v1/5d3e8bd4-5e05-49fc-afdc-4ff9fd9c000b/africa-bg.mp4", lionForestUrl] as const;
@@ -164,8 +164,10 @@ type Q = { id: string; q: string; hint?: string; options?: string[]; long?: bool
 type Phase = "start" | "narrating" | "writing" | "logo" | "briefing";
 
 // The soundtrack sits low under the voice-over, then returns to full level.
-const MUSIC_DUCKED = 0.25;
-const MUSIC_FULL = 0.7;
+// Calibrated against the shipped bed (-15.6 dBFS RMS): full sits just under
+// the page, ducked sits ~8 dB below the voice-over.
+const MUSIC_DUCKED = 0.14;
+const MUSIC_FULL = 0.45;
 
 /* Slides an audio element's volume so level changes are never abrupt. */
 function rampVolume(audio: HTMLAudioElement, to: number, seconds: number) {
@@ -502,10 +504,13 @@ function Index() {
 
     const music = musicRef.current;
     if (phase !== "briefing" || (!cur && !done)) {
+      const wasDucking = questionAudioActiveRef.current;
       audio.pause();
       questionAudioActiveRef.current = false;
       audio.removeAttribute("src");
-      if (music && !music.paused) rampVolume(music, MUSIC_FULL, 0.8);
+      // Only lift the bed back up if this question's voice had ducked it; the
+      // intro narration owns its own level and must stay under the voice.
+      if (wasDucking && music && !music.paused) rampVolume(music, MUSIC_FULL, 0.8);
       return;
     }
 
@@ -772,12 +777,15 @@ function Index() {
         </div>
       </section>
 
-      <footer className={`fixed inset-x-0 bottom-0 z-30 border-t-0 bg-transparent px-4 pb-3 transition-opacity duration-500 ${showIntro ? "pointer-events-none opacity-0" : "opacity-100"}`}>
+      <footer className={`fixed inset-x-0 bottom-0 z-30 border-t-0 bg-transparent px-4 pb-4 transition-opacity duration-500 ${showIntro ? "pointer-events-none opacity-0" : "opacity-100"}`}>
+        {/* Scrim: the marks sit over live video, so they need their own dark base. */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/90 via-black/55 to-transparent" />
         <InfiniteSlider
-          gap={26}
-          duration={46}
+          gap={34}
+          duration={54}
+          durationOnHover={180}
           reverse
-          className="mx-auto w-full max-w-[760px] [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]"
+          className="relative mx-auto w-full max-w-[860px] [mask-image:linear-gradient(to_right,transparent,black_14%,black_86%,transparent)] lg:max-w-[1080px]"
         >
           {PARTNER_LOGOS.map((partner) => (
             <img
@@ -786,9 +794,7 @@ function Index() {
               alt={partner.name}
               loading="lazy"
               decoding="async"
-              width={48}
-              height={48}
-              className="h-10 w-10 shrink-0 object-contain opacity-45 transition-opacity duration-300 hover:opacity-90 sm:h-12 sm:w-12"
+              className="h-12 w-auto max-w-[140px] shrink-0 object-contain opacity-90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)] transition duration-300 hover:opacity-100 sm:h-14 lg:h-16"
             />
           ))}
         </InfiniteSlider>
@@ -958,10 +964,11 @@ function Narration({ audioRef, onDone }: { audioRef: RefObject<HTMLAudioElement 
                 const fade = Math.min(0.4, slot);
                 const reveal = Math.min(1, Math.max(0, (word.progress * slot) / fade));
                 const eased = reducedMotion ? 1 : reveal * reveal * (3 - 2 * reveal);
+                const emphasized = NARRATION_EMPHASIS[frame.phraseIndex]?.includes(index) ?? false;
                 return (
                   <Fragment key={`${word.word}-${index}`}>
                     <span
-                      className="africa-narration-word"
+                      className={emphasized ? "africa-narration-word africa-narration-word--accent" : "africa-narration-word"}
                       style={
                         reducedMotion
                           ? { opacity: word.progress > 0 ? 1 : 0 }

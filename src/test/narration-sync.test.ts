@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NARRATION, getNarrationFrame } from "@/lib/narration";
+import { NARRATION, NARRATION_EMPHASIS, getNarrationFrame } from "@/lib/narration";
 
 describe("Narration closing sentence timing", () => {
   it("finishes short words before the following word starts", () => {
@@ -93,5 +93,21 @@ describe("Narration cue table", () => {
   it("ends the timeline before the recording does", () => {
     const last = NARRATION.at(-1)!.at(-1)![1];
     expect(last + 0.25).toBeLessThan(30.85);
+  });
+});
+
+describe("Narration emphasis", () => {
+  it("points every accent at a word that exists", () => {
+    Object.entries(NARRATION_EMPHASIS).forEach(([phraseIndex, indices]) => {
+      const phrase = NARRATION[Number(phraseIndex)];
+      expect(phrase).toBeDefined();
+      indices.forEach((index) => expect(phrase?.[index]).toBeDefined());
+    });
+  });
+
+  it("marks at least one word per phrase", () => {
+    NARRATION.forEach((_, index) => {
+      expect(NARRATION_EMPHASIS[index]?.length ?? 0).toBeGreaterThan(0);
+    });
   });
 });

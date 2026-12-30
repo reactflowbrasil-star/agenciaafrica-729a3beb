@@ -63,3 +63,16 @@ export const NARRATION: [string, number][][] = [
   [["porque", 24.63], ["quem", 24.93], ["respeita", 25.23], ["a", 25.7], ["propaganda", 25.87], ["honra", 26.67], ["a", 26.97], ["sua", 27.03], ["história.", 27.21]],
   [["Muito", 28.11], ["prazer,", 28.38], ["somos", 29.22], ["a", 29.58], ["agência", 29.67], ["África.", 30.18]],
 ];
+
+/** Words that carry the sentence's weight; the intro lights them in the accent colour. */
+export const NARRATION_EMPHASIS: Record<number, number[]> = {
+  0: [2, 4],
+  1: [3],
+  2: [2, 5],
+  3: [0, 3],
+  4: [3, 8],
+  5: [0, 4],
+  6: [5, 9],
+  7: [4, 8],
+  8: [5],
+};

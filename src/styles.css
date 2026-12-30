@@ -191,6 +191,11 @@
   position: relative;
   backface-visibility: hidden;
 }
+/* Emphasis is colour-only: a weight change would rewrap the line mid-reveal. */
+.africa-narration-word--accent {
+  color: var(--primary);
+  text-shadow: 0 0 0.34em color-mix(in oklab, var(--primary) 26%, transparent);
+}
 .africa-narration-caret {
   position: absolute;
   right: -0.14em;

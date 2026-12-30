@@ -37,8 +37,11 @@ describe("Briefing intro audio", () => {
     expect(played).toContain(soundtrack);
     expect(played).toContain(narration);
 
-    // The soundtrack sits low under the voice; the voice keeps full level.
-    expect(soundtrack?.volume).toBeCloseTo(0.25);
-    expect(narration?.volume).toBeCloseTo(1);
+    // The soundtrack sits at least 14 dB under the voice; the voice keeps full level.
+    const bed = soundtrack?.volume ?? 0;
+    const voice = narration?.volume ?? 0;
+    expect(bed).toBeGreaterThan(0);
+    expect(voice).toBeCloseTo(1);
+    expect(20 * Math.log10(bed / voice)).toBeLessThan(-14);
   });
 });

@@ -15,6 +15,9 @@ AFRICA is a Portuguese-language marketing agency site and interactive briefing a
 
 - Keep the intro and landing video layers isolated from briefing content and form interaction.
 - The landing is a scroll-driven story. Keep ordinary scrolling continuous; avoid full-page snap behavior. Preload upcoming video scenes and preserve a visible scene until its successor can crossfade.
+- The background bed is `public/audio/trilha.mp3` (4:24, loops cleanly, -15.6 dBFS RMS) and is quieter than the voice by design: `MUSIC_FULL`/`MUSIC_DUCKED` in `src/routes/index.tsx` are calibrated against that file, so re-mastering it means re-checking both constants.
+- Emphasis in the intro is colour-only (`NARRATION_EMPHASIS` in `src/lib/narration.ts` → `.africa-narration-word--accent`); never change weight or size per word, because that rewraps the line mid-reveal.
+- The footer partner strip sits over live video, so it keeps its own dark scrim and drop shadow; the marks must stay legible at 0.9 opacity without hover.
 - Narration is the timing source for spoken text. Use each word's deadline from `src/lib/narration.ts`; never add a minimum duration that delays a word past its slot.
 - The intro voice-over renders one span per word from `getNarrationFrame(...).words` and fades each word inside its own slot. Its type scale, tracking and caret live in the `.africa-narration*` rules in `src/styles.css`; keep the unspoken words in the DOM so lines never re-wrap.
 - The voice-over ships as `public/audio/africa-narracao.mp3` (30.85 s) and the cue table in `src/lib/narration.ts` holds onsets measured from that exact file, so `getNarrationFrame` consumes `audio.currentTime` unscaled. If the recording is ever re-rendered, re-measure every cue (forced alignment or ASR word timings) instead of shifting the old table; a stale table drifts by seconds by the closing lines.
