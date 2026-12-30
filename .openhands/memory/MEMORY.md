@@ -17,4 +17,4 @@
 - Para medir sincronia de verdade: `playwright-core` + `executablePath: '/usr/bin/chromium'` (o playwright MCP não acha o Chrome) e remover o `[role=status]` do preloader antes de clicar em "Iniciar".
 - SPA docroot is the root of `public_html` (there is no `public_html/stream`); `/stream/` resolves through the `.htaccess` SPA fallback.
 - Sandbox IP can get blocked by the host (443 returns SSL EOF even for `sobek.acquahost.com.br`) while FTPS still works — verify a deploy by FTPS `LIST`/`RETR` of `assets/*` and grepping for the change.
-- Intro bed is `public/audio/trilha.mp3`; `MUSIC_FULL`/`MUSIC_DUCKED` in `src/routes/index.tsx` are calibrated to it (-15.6 dBFS RMS). Details: `2026-12-30.md`.
+- Intro bed is `public/audio/trilha.mp3`; `MUSIC_FULL`/`MUSIC_DUCKED` in `src/routes/index.tsx` are calibrated to it (-15.6 dBFS RMS) and every voice ducks then lifts it. Details: `2026-12-30.md`.
