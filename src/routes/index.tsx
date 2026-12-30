@@ -163,20 +163,25 @@ export const Route = createFileRoute("/")({
 type Q = { id: string; q: string; hint?: string; options?: string[]; long?: boolean; type?: string };
 type Phase = "start" | "narrating" | "writing" | "logo" | "briefing";
 
-// The soundtrack sits low under the voice-over, then returns to full level.
-// Calibrated against the shipped bed (-15.6 dBFS RMS): full sits just under
-// the page, ducked sits ~8 dB below the voice-over.
-const MUSIC_DUCKED = 0.14;
+// The soundtrack steps down while a voice speaks and steps back up when it
+// stops. Calibrated against the shipped bed (-15.6 dBFS RMS): full sits just
+// under the page, ducked sits ~6 dB below the voice-over.
+const MUSIC_DUCKED = 0.2;
 const MUSIC_FULL = 0.45;
+
+const volumeRamps = new WeakMap<HTMLAudioElement, number>();
 
 /* Slides an audio element's volume so level changes are never abrupt. */
 function rampVolume(audio: HTMLAudioElement, to: number, seconds: number) {
+  const pending = volumeRamps.get(audio);
+  if (pending !== undefined) cancelAnimationFrame(pending);
   const from = audio.volume;
   const beganAt = performance.now();
   const advance = () => {
     const k = Math.min(1, (performance.now() - beganAt) / (seconds * 1000));
     audio.volume = from + (to - from) * k;
-    if (k < 1) requestAnimationFrame(advance);
+    if (k < 1) volumeRamps.set(audio, requestAnimationFrame(advance));
+    else volumeRamps.delete(audio);
   };
   advance();
 }
@@ -560,7 +565,16 @@ function Index() {
       <audio ref={answerReplyRef} preload="none" />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/90 via-background/12 to-background/20" />
       <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse 90% 55% at 50% 50%, rgba(0,0,0,0.26), transparent 72%)" }} />
-      {phase === "narrating" && <Narration audioRef={narrationRef} onDone={() => setPhase("writing")} />}
+      {phase === "narrating" && (
+        <Narration
+          audioRef={narrationRef}
+          onVoiceEnd={() => {
+            const music = musicRef.current;
+            if (music && !music.paused) rampVolume(music, MUSIC_FULL, 1.8);
+          }}
+          onDone={() => setPhase("writing")}
+        />
+      )}
       {phase === "writing" && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 px-4 text-white">
           <DrawLineText
@@ -858,7 +872,15 @@ function Em({ text }: { text: string }) {
 }
 
 /* Voice-over intro: reveals each word on its audio cue and lets the phrase settle in. */
-function Narration({ audioRef, onDone }: { audioRef: RefObject<HTMLAudioElement | null>; onDone: () => void }) {
+function Narration({
+  audioRef,
+  onDone,
+  onVoiceEnd,
+}: {
+  audioRef: RefObject<HTMLAudioElement | null>;
+  onDone: () => void;
+  onVoiceEnd?: () => void;
+}) {
   const [frame, setFrame] = useState(() => getNarrationFrame(0));
   const [blocked, setBlocked] = useState(false);
   const [fading, setFading] = useState(false);
@@ -867,6 +889,8 @@ function Narration({ audioRef, onDone }: { audioRef: RefObject<HTMLAudioElement 
   const blockedRef = useRef(false);
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
+  const onVoiceEndRef = useRef(onVoiceEnd);
+  onVoiceEndRef.current = onVoiceEnd;
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -885,6 +909,9 @@ function Narration({ audioRef, onDone }: { audioRef: RefObject<HTMLAudioElement 
       if (doneRef.current) return;
       doneRef.current = true;
       window.clearTimeout(fallbackTimer);
+      // The bed comes back up the moment the voice stops, not when the intro
+      // finally hands over to the wordmark.
+      onVoiceEndRef.current?.();
       setFrame(getNarrationFrame(Number.MAX_SAFE_INTEGER));
       setFading(true);
       window.setTimeout(() => onDoneRef.current(), 800);

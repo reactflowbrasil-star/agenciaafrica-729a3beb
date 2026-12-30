@@ -15,7 +15,7 @@ AFRICA is a Portuguese-language marketing agency site and interactive briefing a
 
 - Keep the intro and landing video layers isolated from briefing content and form interaction.
 - The landing is a scroll-driven story. Keep ordinary scrolling continuous; avoid full-page snap behavior. Preload upcoming video scenes and preserve a visible scene until its successor can crossfade.
-- The background bed is `public/audio/trilha.mp3` (4:24, loops cleanly, -15.6 dBFS RMS) and is quieter than the voice by design: `MUSIC_FULL`/`MUSIC_DUCKED` in `src/routes/index.tsx` are calibrated against that file, so re-mastering it means re-checking both constants.
+- The background bed is `public/audio/trilha.mp3` (4:24, loops cleanly, -15.6 dBFS RMS) and is quieter than the voice by design: `MUSIC_FULL`/`MUSIC_DUCKED` in `src/routes/index.tsx` are calibrated against that file, so re-mastering it means re-checking both constants. Every voice (intro narration, question audio) ducks the bed and lifts it again the moment it ends.
 - Emphasis in the intro is colour-only (`NARRATION_EMPHASIS` in `src/lib/narration.ts` → `.africa-narration-word--accent`); never change weight or size per word, because that rewraps the line mid-reveal.
 - The footer partner strip sits over live video, so it keeps its own dark scrim and drop shadow; the marks must stay legible at 0.9 opacity without hover.
 - Narration is the timing source for spoken text. Use each word's deadline from `src/lib/narration.ts`; never add a minimum duration that delays a word past its slot.
