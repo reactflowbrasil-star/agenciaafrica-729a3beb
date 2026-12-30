@@ -19,5 +19,5 @@
 - Sandbox IP can get blocked by the host (443 returns SSL EOF even for `sobek.acquahost.com.br`) while FTPS still works — verify a deploy by FTPS `LIST`/`RETR` of `assets/*` and grepping for the change.
 - Intro bed is `public/audio/trilha.mp3`; `MUSIC_FULL`/`MUSIC_DUCKED` in `src/routes/index.tsx` are calibrated to it (-15.6 dBFS RMS) and every voice ducks then lifts it. Details: `2026-12-30.md`.
 - Background video ships from `public/video/*.mp4` (local 720p, no audio track, 14 s max). The Pexels originals were 62-71 MB and stuttered the audio; never point the hero back at them. `SiteVideoBackdrop` holds clips without looping on screen. Details: `2026-12-30.md`.
-- Footer partner logos are monochrome white via `.africa-partner-logo` (`filter: brightness(0) invert(1)`); do not add Tailwind `drop-shadow-*` on them (both write `filter`).
+- Footer partner logos ship pre-flattened to white on transparent in `public/partner-logos/`, with sealed white details knocked out. Never use `filter: brightness(0) invert(1)`: it fills the YouTube play mark, the G counter and the TikTok note solid.
 - No `ffmpeg` binary in this image — encode video with PyAV 19 (`stream.encode(frame)`, not `container.encode`).
