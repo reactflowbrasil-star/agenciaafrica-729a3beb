@@ -1,6 +1,23 @@
 /* Narration phrases; each word carries its start time (seconds) in the voice-over audio. */
+export type NarrationWordFrame = {
+  word: string;
+  start: number;
+  end: number;
+  /** Reveal progress within the word's own slot, from 0 to 1. */
+  progress: number;
+};
+
+export type NarrationFrame = {
+  fullText: string;
+  typed: number;
+  phraseIndex: number;
+  words: NarrationWordFrame[];
+  /** Overall position on the cue timeline, from 0 to 1. */
+  progress: number;
+};
+
 // Reveal each word within its actual slot, including very short final words.
-export function getNarrationFrame(time: number, mediaDuration?: number) {
+export function getNarrationFrame(time: number, mediaDuration?: number): NarrationFrame {
   // The word cues were authored against the original narration file. Let the
   // loaded media duration be the master endpoint so a slightly different
   // encoded/served audio duration cannot leave the final words trailing behind.
@@ -9,27 +26,28 @@ export function getNarrationFrame(time: number, mediaDuration?: number) {
   const timelineEnd = lastWordStart + 0.25;
   const hasDuration = mediaDuration !== undefined && Number.isFinite(mediaDuration) && mediaDuration > 0;
   const cueTime = hasDuration ? time * (timelineEnd / mediaDuration) : time;
+  const progress = Math.min(1, Math.max(0, cueTime / timelineEnd));
   let phraseIndex = -1;
   NARRATION.forEach((phrase, index) => {
     if ((phrase[0]?.[1] ?? Infinity) <= cueTime) phraseIndex = index;
   });
   const phrase = NARRATION[phraseIndex];
-  if (!phrase) return { fullText: "", typed: 0 };
+  if (!phrase) return { fullText: "", typed: 0, phraseIndex: -1, words: [], progress };
 
   let typed = 0;
   let offset = 0;
-  phrase.forEach(([word, start], index) => {
+  const words = phrase.map(([word, start], index): NarrationWordFrame => {
     const next = phrase[index + 1]?.[1] ?? NARRATION[phraseIndex + 1]?.[0]?.[1] ?? start + 0.25;
     // Never impose a minimum duration: the closing sentence has 30ms slots.
     // Finish slightly before the next word, rather than trailing the voice.
     const duration = Math.max(0, (next - start) * 0.98);
-    if (cueTime >= start) {
-      const progress = duration > 0 ? Math.min(1, (cueTime - start) / duration) : 1;
-      typed = offset + Math.ceil(word.length * progress);
-    }
+    const wordProgress =
+      cueTime <= start ? 0 : duration > 0 ? Math.min(1, (cueTime - start) / duration) : 1;
+    if (cueTime >= start) typed = offset + Math.ceil(word.length * wordProgress);
     offset += word.length + 1;
+    return { word, start, end: start + duration, progress: wordProgress };
   });
-  return { fullText: phrase.map(([word]) => word).join(" "), typed };
+  return { fullText: phrase.map(([word]) => word).join(" "), typed, phraseIndex, words, progress };
 }
 
 

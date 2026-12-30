@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { getNarrationFrame } from "@/lib/narration";
 import { Button } from "@/components/ui/button";
 import { InfiniteSlider } from "@/components/ui/infinite-slider";
@@ -600,23 +600,24 @@ function Index() {
           <div className="h-[min(68svh,620px)] w-[min(88vw,349px)] overflow-hidden">
             <img src={introLogo} alt="Agência AFRICA" fetchPriority="high" decoding="async" className="h-full w-full scale-150 object-contain" />
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+          <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
             <Button
               type="button"
               onClick={beginIntro}
               variant="ghost"
-              className="h-12 gap-3 rounded-none border-b border-foreground/35 px-1 font-display text-base font-light text-foreground hover:bg-transparent hover:text-primary"
+              className="group h-12 gap-3 rounded-none border-b border-foreground/30 px-1 font-display text-sm font-light uppercase tracking-[0.26em] text-foreground hover:bg-transparent hover:text-primary"
             >
               Iniciar
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 fill-current"><path d="M8 5v14l11-7z" /></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current transition-transform duration-300 group-hover:translate-x-0.5"><path d="M8 5v14l11-7z" /></svg>
             </Button>
             <Button
               type="button"
               onClick={() => { setIntroFading(true); revealLanding(); }}
               variant="ghost"
-              className="h-12 rounded-none border-b border-foreground/35 px-1 font-display text-sm font-light text-foreground/80 hover:bg-transparent hover:text-primary sm:text-base"
+              className="group h-12 gap-2 rounded-none border-b border-foreground/20 px-1 font-display text-xs font-light uppercase tracking-[0.2em] text-foreground/55 hover:bg-transparent hover:text-primary"
             >
-              Pular briefing <span aria-hidden="true" className="px-1 text-foreground/55">→</span><span className="text-foreground/55">ir para o site</span>
+              Pular briefing
+              <span aria-hidden="true" className="text-foreground/35 transition-transform duration-300 group-hover:translate-x-0.5">→</span>
             </Button>
           </div>
         </div>
@@ -851,15 +852,24 @@ function Em({ text }: { text: string }) {
   );
 }
 
-/* Voice-over intro: types each phrase word by word in sync with the narration audio. */
+/* Voice-over intro: reveals each word on its audio cue and lets the phrase settle in. */
 function Narration({ audioRef, onDone }: { audioRef: RefObject<HTMLAudioElement | null>; onDone: () => void }) {
   const [frame, setFrame] = useState(() => getNarrationFrame(0));
   const [blocked, setBlocked] = useState(false);
   const [fading, setFading] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
   const doneRef = useRef(false);
   const blockedRef = useRef(false);
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReducedMotion(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -898,12 +908,12 @@ function Narration({ audioRef, onDone }: { audioRef: RefObject<HTMLAudioElement 
       } else {
         time = lastAudio + Math.min(0.08, (now - lastWall) / 1000) * audio.playbackRate;
       }
-      // Final words can be only 30ms apart: update on every animation frame.
-      const frame = getNarrationFrame(time, Number.isFinite(audio.duration) ? audio.duration : undefined);
-      const frameKey = frame.fullText + "::" + frame.typed;
+      // Word slots can be 30ms apart, so every frame can carry a new reveal.
+      const nextFrame = getNarrationFrame(time, Number.isFinite(audio.duration) ? audio.duration : undefined);
+      const frameKey = `${nextFrame.phraseIndex}::${nextFrame.words.map((word) => word.progress.toFixed(3)).join(",")}`;
       if (frameKey !== lastFrameKey) {
         lastFrameKey = frameKey;
-        setFrame(frame);
+        setFrame(nextFrame);
       }
       // Safety net: if the voice-over never actually started, offer a retry.
       const silent = audio.paused && performance.now() - beganAt > 2500;
@@ -926,24 +936,48 @@ function Narration({ audioRef, onDone }: { audioRef: RefObject<HTMLAudioElement 
     audioRef.current?.play().then(() => setBlocked(false)).catch(() => {});
   };
 
-  const { fullText, typed } = frame;
-  const isTyping = typed < fullText.length;
+  const { fullText, words } = frame;
+  const activeIndex = words.reduce((last, word, index) => (word.progress > 0 ? index : last), -1);
 
   return (
-    <div className={`fixed inset-0 z-[55] flex items-center justify-center bg-black/40 px-6 transition-opacity duration-700 ${fading ? "opacity-0" : "opacity-100"}`}>
+    <div className={`fixed inset-0 z-[55] flex flex-col items-center justify-center gap-8 bg-black/45 px-6 transition-opacity duration-700 ${fading ? "opacity-0" : "opacity-100"}`}>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse 72% 52% at 50% 50%, rgba(0,0,0,0.5), transparent 74%)" }} />
       {blocked ? (
-        <button type="button" onClick={start} className="rounded-full border border-white/40 bg-black/40 px-6 py-3 text-lg font-light text-white backdrop-blur transition hover:bg-black/60">
-          Toque para continuar ▶
+        <button type="button" onClick={start} className="relative rounded-full border border-white/35 bg-white/10 px-7 py-3 font-display text-sm uppercase tracking-[0.22em] text-white backdrop-blur transition hover:bg-white/20">
+          Toque para continuar
         </button>
       ) : (
-        <p aria-live="polite" className="max-w-4xl text-balance text-center text-3xl font-extralight leading-tight tracking-[-0.02em] text-white sm:text-6xl">
-          <span>{fullText.slice(0, typed)}</span>
-          {isTyping && <span aria-hidden="true" className="africa-typewriter-caret" />}
-          {/* Untyped rest is kept invisible so lines never re-wrap while typing. */}
-          <span aria-hidden="true" className="opacity-0">{fullText.slice(typed)}</span>
-        </p>
+        <>
+          <p aria-live="polite" className="africa-narration relative max-w-[min(92vw,52rem)] text-center">
+            <span className="sr-only">{fullText}</span>
+            <span key={frame.phraseIndex} aria-hidden="true" className="africa-narration-phrase">
+              {words.map((word, index) => {
+                const eased = reducedMotion ? 1 : 1 - Math.pow(1 - Math.min(1, word.progress * 1.75), 3);
+                return (
+                  <Fragment key={`${word.word}-${index}`}>
+                    <span
+                      className="africa-narration-word"
+                      style={
+                        reducedMotion
+                          ? { opacity: word.progress > 0 ? 1 : 0 }
+                          : { opacity: word.progress > 0 ? eased : 0, transform: `translate3d(0, ${((1 - eased) * 0.14).toFixed(3)}em, 0)` }
+                      }
+                    >
+                      {word.word}
+                      {index === activeIndex && <span aria-hidden="true" className="africa-narration-caret" />}
+                    </span>
+                    {index < words.length - 1 ? " " : null}
+                  </Fragment>
+                );
+              })}
+            </span>
+          </p>
+          <div aria-hidden="true" className="relative h-px w-[min(62vw,18rem)] overflow-hidden rounded-full bg-white/20">
+            <div className="h-full rounded-full bg-primary" style={{ width: `${Math.round(frame.progress * 1000) / 10}%` }} />
+          </div>
+        </>
       )}
-      <button type="button" onClick={() => { audioRef.current?.pause(); if (!doneRef.current) { doneRef.current = true; setFading(true); window.setTimeout(() => onDoneRef.current(), 800); } }} className="absolute bottom-8 right-6 text-sm font-light text-white/60 transition hover:text-white">
+      <button type="button" onClick={() => { audioRef.current?.pause(); if (!doneRef.current) { doneRef.current = true; setFading(true); window.setTimeout(() => onDoneRef.current(), 800); } }} className="absolute bottom-8 right-6 font-display text-xs uppercase tracking-[0.22em] text-white/55 transition hover:text-white">
         Pular intro →
       </button>
     </div>

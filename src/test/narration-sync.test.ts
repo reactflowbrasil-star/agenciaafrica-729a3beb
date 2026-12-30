@@ -28,3 +28,54 @@ describe("Narration closing sentence timing", () => {
   });
 
 });
+
+describe("Narration word cues", () => {
+  it("returns one cue per word with its own slot and reveal progress", () => {
+    const frame = getNarrationFrame(1.5);
+    expect(frame.phraseIndex).toBe(0);
+    expect(frame.words.map((word) => word.word)).toEqual([
+      "Nascemos",
+      "para",
+      "desafiar",
+      "a",
+      "mesmice.",
+    ]);
+    expect(frame.words[0]?.start).toBe(0.2);
+    expect(frame.words.map((word) => word.progress)).toEqual([
+      1,
+      1,
+      expect.closeTo(0.364, 2),
+      0,
+      0,
+    ]);
+    expect(frame.words[4]?.end).toBeGreaterThan(frame.words[4]?.start ?? 0);
+  });
+
+  it("keeps a word hidden until its recorded start", () => {
+    const frame = getNarrationFrame(0.95);
+    expect(frame.words.map((word) => word.progress)).toEqual([1, 0, 0, 0, 0]);
+    expect(frame.fullText.slice(0, frame.typed)).toBe("Nascemos");
+  });
+
+  it("fades each word inside its own slot instead of jumping to the next one", () => {
+    const start = 1.25;
+    const end = start + (1.95 - start) * 0.98;
+    const middle = getNarrationFrame(start + (end - start) / 2);
+    expect(middle.words[2]?.progress).toBeGreaterThan(0.4);
+    expect(middle.words[2]?.progress).toBeLessThan(0.6);
+    expect(middle.words[3]?.progress).toBe(0);
+  });
+
+  it("reports the overall cue position for the intro progress line", () => {
+    expect(getNarrationFrame(0).progress).toBe(0);
+    const middle = getNarrationFrame(15);
+    expect(middle.progress).toBeGreaterThan(0);
+    expect(middle.progress).toBeLessThan(1);
+    expect(getNarrationFrame(31).progress).toBe(1);
+  });
+
+  it("returns an empty frame before the first cue", () => {
+    const frame = getNarrationFrame(0);
+    expect(frame).toMatchObject({ fullText: "", typed: 0, phraseIndex: -1, words: [] });
+  });
+});

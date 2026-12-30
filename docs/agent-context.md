@@ -16,6 +16,7 @@ AFRICA is a Portuguese-language marketing agency site and interactive briefing a
 - Keep the intro and landing video layers isolated from briefing content and form interaction.
 - The landing is a scroll-driven story. Keep ordinary scrolling continuous; avoid full-page snap behavior. Preload upcoming video scenes and preserve a visible scene until its successor can crossfade.
 - Narration is the timing source for spoken text. Use each word's deadline from `src/lib/narration.ts`; never add a minimum duration that delays a word past its slot.
+- The intro voice-over renders one span per word from `getNarrationFrame(...).words` and fades each word inside its own slot. Its type scale, tracking and caret live in the `.africa-narration*` rules in `src/styles.css`; keep the unspoken words in the DOM so lines never re-wrap.
 
 ## Delivery
 
