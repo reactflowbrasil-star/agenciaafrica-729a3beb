@@ -167,15 +167,15 @@
   to { opacity: 1; transform: none; filter: none; }
 }
 @keyframes narration-caret {
-  0%, 45% { opacity: 1; }
-  55%, 100% { opacity: 0.12; }
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.25; }
 }
 .africa-narration {
   font-family: var(--font-sans);
   font-weight: 300;
-  font-size: clamp(1.85rem, 1.05rem + 3.4vw, 4rem);
-  line-height: 1.12;
-  letter-spacing: -0.028em;
+  font-size: clamp(1.95rem, 1.05rem + 3.9vw, 4.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.032em;
   text-wrap: balance;
   font-kerning: normal;
   font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
@@ -193,14 +193,15 @@
 }
 .africa-narration-caret {
   position: absolute;
-  right: -0.16em;
+  right: -0.14em;
   top: 50%;
-  width: 0.055em;
-  height: 0.7em;
-  margin-top: -0.35em;
+  width: 0.05em;
+  height: 0.66em;
+  transform: translateY(-50%);
   border-radius: 999px;
   background: var(--primary);
-  animation: narration-caret 1.05s steps(1, end) infinite;
+  box-shadow: 0 0 0.5em color-mix(in oklab, var(--primary) 55%, transparent);
+  animation: narration-caret 1.15s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
