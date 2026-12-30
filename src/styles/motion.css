@@ -1,0 +1,122 @@
+/* Motion primitives: shared keyframes and reveal utilities. Transform/opacity only. */
+
+@keyframes africa-mask-up {
+  from {
+    transform: translate3d(0, 115%, 0) rotate(1.2deg);
+  }
+  to {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+@keyframes africa-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes africa-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes africa-line-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes africa-drift {
+  from {
+    transform: translate3d(-2%, -1%, 0);
+  }
+  to {
+    transform: translate3d(2%, 1.5%, 0);
+  }
+}
+
+@utility africa-fade-up {
+  animation: africa-fade-up 800ms var(--ease-out-expo) both;
+}
+
+@utility africa-fade-in {
+  animation: africa-fade-in 600ms var(--ease-out-quint) both;
+}
+
+@utility africa-line-grow {
+  transform-origin: left center;
+  animation: africa-line-grow 900ms var(--ease-out-expo) both;
+}
+
+/*
+ * Mask reveal: each word sits in its own clipping box so the inner span can
+ * travel from below the baseline. Padding/margin pairs keep descenders visible.
+ */
+.africa-reveal-word {
+  display: inline-block;
+  white-space: nowrap;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding: 0.05em 0.02em 0.09em;
+  margin: -0.05em -0.02em -0.09em;
+}
+
+.africa-reveal-word > span {
+  display: inline-block;
+  transform: translate3d(0, 115%, 0);
+  animation: africa-mask-up 900ms var(--ease-out-expo) both;
+  animation-delay: calc(var(--reveal-index, 0) * var(--reveal-stagger, 52ms) + var(--reveal-delay, 0ms));
+}
+
+.africa-reveal[data-play="false"] .africa-reveal-word > span {
+  animation: none;
+  transform: translate3d(0, 115%, 0);
+}
+
+/* Preloader logo: fades in after the counter has started. */
+.africa-logo-in {
+  animation: africa-fade-in 600ms var(--ease-out-expo) 180ms both;
+}
+
+/* Pointer-reactive editorial grid. */
+.africa-grid-lines {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--foreground) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--foreground) 7%, transparent) 1px, transparent 1px);
+  background-size: var(--grid-cell, 64px) var(--grid-cell, 64px);
+  opacity: 0.6;
+  mask-image: radial-gradient(circle 46vw at var(--grid-x, 50%) var(--grid-y, 42%), black 0%, transparent 76%);
+  -webkit-mask-image: radial-gradient(circle 46vw at var(--grid-x, 50%) var(--grid-y, 42%), black 0%, transparent 76%);
+}
+
+.africa-grid-glow {
+  background: radial-gradient(
+    circle 30vw at var(--grid-x, 50%) var(--grid-y, 42%),
+    color-mix(in oklab, var(--primary) 14%, transparent),
+    transparent 70%
+  );
+  mix-blend-mode: screen;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .africa-reveal-word > span {
+    animation: none;
+    transform: none;
+  }
+
+  .africa-logo-in {
+    animation: none;
+  }
+}

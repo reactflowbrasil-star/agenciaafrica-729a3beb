@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Fragment, useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { getNarrationFrame } from "@/lib/narration";
+import { Preloader } from "@/components/layout/Preloader";
 import { Button } from "@/components/ui/button";
 import { InfiniteSlider } from "@/components/ui/infinite-slider";
 import OrbAnswerInput from "@/components/ui/ai-thinking-orb-and-input";
@@ -151,13 +152,10 @@ type WindowWithVoiceRecognition = Window & {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Briefing AFRICA — Marketing e Tráfego Pago" },
-      { name: "description", content: "Responda o briefing da AFRICA, agência de marketing e tráfego pago, uma pergunta por vez." },
-      { property: "og:title", content: "Briefing AFRICA — Marketing e Tráfego Pago" },
-      { property: "og:description", content: "Conte sobre seu negócio e seus objetivos para a AFRICA montar sua estratégia." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { title: "AFRICA — Marketing digital de alta performance" },
+      { name: "description", content: "Tráfego pago, automação de leads, branding e landing pages de alta performance. Responda o briefing da AFRICA e receba uma estratégia sob medida." },
     ],
+    links: [{ rel: "canonical", href: "https://agenciaafrica.com.br/" }],
   }),
   component: Index,
 });
@@ -552,8 +550,8 @@ function Index() {
         opacity={phase === "briefing" && !landingVisible ? 0.9 : 1}
       />
       <audio ref={musicRef} src={backgroundTrack} loop preload="none" onPlay={() => setMusicPlaying(true)} onPause={() => setMusicPlaying(false)} />
-      <audio ref={narrationRef} src={narrationUrl} preload="auto" />
-      <audio ref={questionNarrationRef} preload="auto" />
+      <audio ref={narrationRef} src={narrationUrl} preload="none" />
+      <audio ref={questionNarrationRef} preload="none" />
       <audio ref={answerReplyRef} preload="none" />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/90 via-background/12 to-background/20" />
       <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse 90% 55% at 50% 50%, rgba(0,0,0,0.26), transparent 72%)" }} />
@@ -802,6 +800,7 @@ function Index() {
       >
         {landingVisible && <CinematicScrol videoUrls={heroVideoUrls} logoUrl={logo} />}
       </div>
+      <Preloader />
 </main>
   );
 }

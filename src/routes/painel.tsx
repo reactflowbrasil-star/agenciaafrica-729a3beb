@@ -2,7 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 
 export const Route = createFileRoute("/painel")({
-  head: () => ({ meta: [{ title: "Painel de integrações — AFRICA" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({
+    meta: [{ title: "Painel de integrações — AFRICA" }, { name: "robots", content: "noindex, nofollow" }],
+    links: [{ rel: "canonical", href: "https://agenciaafrica.com.br/painel" }],
+  }),
   component: AdminPanel,
 });
 

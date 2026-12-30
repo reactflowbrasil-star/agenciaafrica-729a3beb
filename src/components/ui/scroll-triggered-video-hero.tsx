@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, PlayCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { GridBackdrop } from "@/components/motion/GridBackdrop";
+import { MagneticButton } from "@/components/motion/MagneticButton";
+import { RevealText } from "@/components/motion/RevealText";
 
 interface Chapter {
   id: string;
@@ -86,6 +89,31 @@ export default function CinematicScrol({
   const progressCircleRef = useRef<SVGCircleElement | null>(null);
   const updateScrollRef = useRef<(() => void) | null>(null);
   const loadedVideosRef = useRef(new Set<number>());
+  const videosEnabledRef = useRef(false);
+
+  // The headline is the LCP element: keep the heavy scene videos off the
+  // critical path and only fetch them once the page is idle or the user moves.
+  useEffect(() => {
+    const enable = () => {
+      if (videosEnabledRef.current) return;
+      videosEnabledRef.current = true;
+      updateScrollRef.current?.();
+    };
+    const supportsIdle = typeof window.requestIdleCallback === "function";
+    const idleHandle = supportsIdle ? window.requestIdleCallback(enable, { timeout: 1600 }) : window.setTimeout(enable, 900);
+
+    window.addEventListener("pointerdown", enable, { once: true, passive: true });
+    window.addEventListener("wheel", enable, { once: true, passive: true });
+    window.addEventListener("touchstart", enable, { once: true, passive: true });
+
+    return () => {
+      if (supportsIdle) window.cancelIdleCallback(idleHandle as number);
+      else window.clearTimeout(idleHandle as number);
+      window.removeEventListener("pointerdown", enable);
+      window.removeEventListener("wheel", enable);
+      window.removeEventListener("touchstart", enable);
+    };
+  }, []);
 
   useEffect(() => {
     const section = containerRef.current;
@@ -139,6 +167,7 @@ export default function CinematicScrol({
           const parallax = Math.max(-1, Math.min(1, position - index));
           video.style.transform =
             "translate3d(0, " + (-parallax * 3).toFixed(3) + "%, 0) scale(1.08)";
+          if (!videosEnabledRef.current) return;
           if (index === heldScene || index === nextIndex || index === nextScene) {
             if (video.preload === "none" && !loadedVideosRef.current.has(index)) {
               loadedVideosRef.current.add(index);
@@ -228,12 +257,12 @@ export default function CinematicScrol({
                 muted
                 loop
                 playsInline
-                autoPlay={index === 0}
-                preload={index === 0 ? "auto" : "none"}
+                autoPlay={false}
+                preload="none"
                 onCanPlay={() => {
                   const video = videoRefs.current[index];
                   loadedVideosRef.current.add(index);
-                  if (index === activeIndexRef.current || index === activeIndexRef.current + 1) {
+                  if (videosEnabledRef.current && (index === activeIndexRef.current || index === activeIndexRef.current + 1)) {
                     void video?.play().catch(() => {});
                     updateScrollRef.current?.();
                   }
@@ -256,6 +285,7 @@ export default function CinematicScrol({
             background: "linear-gradient(90deg, rgba(0,0,0,.56) 0%, rgba(0,0,0,.24) 55%, rgba(0,0,0,.06) 100%), linear-gradient(0deg, rgba(0,0,0,.24), transparent 55%)",
           }}
         />
+        <GridBackdrop className="z-10 opacity-80" />
         <FilmGrain />
 
         <header className={cn(
@@ -276,6 +306,7 @@ export default function CinematicScrol({
         <div className="pointer-events-none absolute inset-0 z-30">
           {chapters.map((item, index) => {
             const active = index === activeIndex;
+            const longestWord = Math.max(...item.subtitle.split(" ").map((word) => word.length));
             return (
               <div
                 key={item.id}
@@ -285,17 +316,33 @@ export default function CinematicScrol({
                   active ? "opacity-100" : "pointer-events-none opacity-0",
                 )}
               >
-                <div ref={(element) => { chapterContentRefs.current[index] = element; }} key={item.id + "-" + activeIndex} className="pointer-events-auto w-full min-w-0 max-w-4xl [overflow-wrap:anywhere]" style={{ willChange: "transform" }}>
+                <div ref={(element) => { chapterContentRefs.current[index] = element; }} key={item.id + "-" + activeIndex} className="pointer-events-auto w-full min-w-0 max-w-4xl" style={{ willChange: "transform" }}>
                   <div className="africa-copy-fade mb-3 flex items-center gap-3 sm:mb-7 sm:gap-4">
                     <div className="h-0.5 w-8 bg-primary sm:w-12" />
                     <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-primary sm:text-xs sm:tracking-[0.3em]">
                       Capítulo {item.id} · {item.title}
                     </span>
                   </div>
-                  <div className="mb-4 overflow-hidden py-2 sm:mb-6">
-                    <h1 className="africa-title-reveal max-w-4xl text-balance text-[clamp(1.75rem,7.2vw,3.25rem)] font-black leading-[1.04] tracking-[-0.04em] break-words text-white sm:text-5xl md:text-6xl lg:text-7xl">
-                      {item.subtitle}
-                    </h1>
+                  <div className="mb-4 py-1 sm:mb-6">
+                    <RevealText
+                      // Only the visible chapter is a real h1: the others stay in the DOM for
+                      // layout but must not compete for the page's top-level heading.
+                      as={active ? "h1" : "div"}
+                      text={item.subtitle}
+                      play={active}
+                      delay={90}
+                      stagger={46}
+                      className={cn(
+                        "block max-w-4xl font-display font-extrabold tracking-[-0.035em] text-white",
+                        // The size class must precede leading-*: tailwind-merge drops a leading
+                        // utility that comes before a font-size utility.
+                        // A single long word sets the floor for the type size: without this the
+                        // sentence stacks into six lines and crowds the description below it.
+                        longestWord > 13
+                          ? "text-[clamp(1.65rem,5vw,3.4rem)] leading-[1.06]"
+                          : "text-[clamp(1.9rem,7vw,4.5rem)] leading-[1.02]",
+                      )}
+                    />
                   </div>
                   <div className="africa-chapter-card africa-copy-fade africa-delay-600 mt-3 max-w-xl rounded-2xl border border-white/15 bg-black/30 p-4 shadow-2xl backdrop-blur-md sm:mt-7 sm:p-6">
                     <p className="text-pretty text-xs font-light leading-relaxed text-white/90 sm:text-lg">
@@ -303,25 +350,24 @@ export default function CinematicScrol({
                     </p>
                   </div>
                   {index === chapters.length - 1 ? (
-                    <a
+                    <MagneticButton
                       href="https://wa.me/558398907010?text=Ol%C3%A1%21%20Conheci%20a%20Ag%C3%AAncia%20AFRICA%20pelo%20site%20e%20gostaria%20de%20conversar%20sobre%20um%20projeto."
                       target="_blank"
                       rel="noreferrer"
-                      className="africa-copy-fade africa-delay-700 mt-4 inline-flex min-h-12 items-center gap-3 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:scale-105 hover:translate-x-2.5 active:scale-95 sm:mt-9 sm:px-8 sm:text-base"
+                      className="africa-fade-in africa-delay-700 mt-4 min-h-12 items-center gap-3 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:mt-9 sm:px-8 sm:text-base"
                     >
                       Vamos conversar <ChevronRight size={20} aria-hidden="true" />
-                    </a>
+                    </MagneticButton>
                   ) : (
-                    <button
-                      type="button"
+                    <MagneticButton
                       onClick={() => scrollToChapter(index + 1)}
-                      className="africa-copy-fade africa-delay-700 group mt-3 inline-flex min-h-12 items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-white transition hover:scale-105 hover:translate-x-2.5 active:scale-95 sm:mt-9 sm:text-sm sm:tracking-[0.2em]"
+                      className="africa-fade-in africa-delay-700 group mt-3 min-h-12 items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:text-primary sm:mt-9 sm:text-sm sm:tracking-[0.2em]"
                     >
                       <span className="grid h-11 w-11 place-items-center rounded-full border border-white/40 transition group-hover:bg-white group-hover:text-black">
                         <ChevronRight size={19} aria-hidden="true" />
                       </span>
                       Explorar sequência
-                    </button>
+                    </MagneticButton>
                   )}
                 </div>
               </div>

@@ -18,6 +18,21 @@ AFRICA is a Portuguese-language marketing agency site and interactive briefing a
 - Narration is the timing source for spoken text. Use each word's deadline from `src/lib/narration.ts`; never add a minimum duration that delays a word past its slot.
 - The intro voice-over renders one span per word from `getNarrationFrame(...).words` and fades each word inside its own slot. Its type scale, tracking and caret live in the `.africa-narration*` rules in `src/styles.css`; keep the unspoken words in the DOM so lines never re-wrap.
 
+## Design system and motion
+
+- Design tokens live in `src/styles/tokens.css` (self-hosted Syne + Inter variable fonts, fluid type scale, spacing, easing, hairline surfaces). `src/styles/base.css` owns element defaults, focus rings, selection and the global `prefers-reduced-motion` kill switch; `src/styles/motion.css` owns shared keyframes and the `.africa-reveal*` / `.africa-grid-*` utilities.
+- Colors stay in `:root` in `src/styles.css`. Base background is `oklch(0.145 0 0)` (#0A0A0A), borders are 8% white, and the gold `--primary` is the only accent.
+- Motion primitives live in `src/components/motion`: `RevealText` (word mask reveal with an `sr-only` copy of the sentence), `MagneticButton` (pointer-following CTA, disabled on touch and reduced motion) and `GridBackdrop` (pointer-reactive CSS grid driven by two custom properties).
+- `src/components/layout/Preloader.tsx` counts to 100 for ~1s, then lifts away. It must always unmount; it is covered by `src/test/preloader.test.tsx`.
+- The landing headline is the LCP element. Scene videos stay at `preload="none"` until `requestIdleCallback` or the first pointer/wheel/touch event enables them via `videosEnabledRef`.
+
+## SEO
+
+- `src/lib/seo.ts` is the single source for title, description, OG/Twitter tags, theme color and the `MarketingAgency` + `WebSite` JSON-LD graph emitted from `src/routes/__root.tsx`.
+- Canonical links are declared per route (`/` and `/painel`) so each page points at itself; do not add a canonical to the root head.
+- `public/og/africa-og.png` (1200x630), `public/robots.txt` and `public/sitemap.xml` are static. Update the sitemap when new public routes ship.
+- Unused shadcn components were removed from `src/components/ui` because `@source "../src"` scans them into the CSS bundle. Delete a component instead of leaving it orphaned.
+
 ## Delivery
 
 The repository is connected to Lovable and Coolify. The user asked for a commit/push and automatic deployment after each completed change. Keep the configured main branch deployable, verify the Coolify deployment when credentials are available, and do not rewrite published history.
