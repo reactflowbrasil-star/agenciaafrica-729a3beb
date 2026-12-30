@@ -37,4 +37,6 @@ AFRICA is a Portuguese-language marketing agency site and interactive briefing a
 
 The repository is connected to Lovable and Coolify. The user asked for a commit/push and automatic deployment after each completed change. Keep the configured main branch deployable, verify the Coolify deployment when credentials are available, and do not rewrite published history.
 
+`agenciaafrica.com.br` itself is served by DirectAdmin at `sobek.acquahost.com.br` from `/domains/agenciaafrica.com.br/public_html`. That account has no SSH and no Node.js: it runs PHP and static files only, so the public site is the **SPA build** (`BUILD_TARGET=static`), where `_shell.html` is uploaded as `index.html` and `.htaccess` falls back to it for unknown routes. `api/*` returns 404 there, so the panel's server functions do not exist in production. Publish with `BUILD_TARGET=static npm run build` then `FTP_HOST=… FTP_USER=… FTP_PASS=… bash scripts/deploy.sh`; `.github/workflows/deploy.yml` runs the same steps on every push to `main` once the `FTP_HOST`/`FTP_USER`/`FTP_PASS` secrets exist. Never overwrite the PHP endpoints (`api.php`, `auth.php`, `admin_api.php`, `config.local.php`) or `.htaccess` when uploading.
+
 This file is a navigation aid. Verify live behavior and configuration in source and the relevant service before relying on it.

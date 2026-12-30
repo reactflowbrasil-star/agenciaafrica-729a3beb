@@ -6,10 +6,15 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// BUILD_TARGET=static emits the single-page shell used by the DirectAdmin host, which
+// serves agenciaafrica.com.br as plain files and cannot run the Node server.
+const staticBuild = process.env.BUILD_TARGET === "static";
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+    ...(staticBuild ? { spa: { enabled: true } } : {}),
   },
 });
