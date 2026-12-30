@@ -777,15 +777,15 @@ function Index() {
         </div>
       </section>
 
-      <footer className={`fixed inset-x-0 bottom-0 z-30 border-t-0 bg-transparent px-4 pb-4 transition-opacity duration-500 ${showIntro ? "pointer-events-none opacity-0" : "opacity-100"}`}>
+      <footer className={`fixed inset-x-0 bottom-0 z-30 border-t-0 bg-transparent px-4 pb-5 transition-opacity duration-500 ${showIntro ? "pointer-events-none opacity-0" : "opacity-100"}`}>
         {/* Scrim: the marks sit over live video, so they need their own dark base. */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/90 via-black/55 to-transparent" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/90 via-black/55 to-transparent" />
         <InfiniteSlider
-          gap={34}
+          gap={40}
           duration={54}
           durationOnHover={180}
           reverse
-          className="relative mx-auto w-full max-w-[860px] [mask-image:linear-gradient(to_right,transparent,black_14%,black_86%,transparent)] lg:max-w-[1080px]"
+          className="relative mx-auto w-full max-w-[860px] [mask-image:linear-gradient(to_right,transparent,black_14%,black_86%,transparent)] lg:max-w-[1180px]"
         >
           {PARTNER_LOGOS.map((partner) => (
             <img
@@ -794,7 +794,7 @@ function Index() {
               alt={partner.name}
               loading="lazy"
               decoding="async"
-              className="h-12 w-auto max-w-[140px] shrink-0 object-contain opacity-90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)] transition duration-300 hover:opacity-100 sm:h-14 lg:h-16"
+              className="h-16 w-auto max-w-[180px] shrink-0 object-contain opacity-90 drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] transition duration-300 hover:opacity-100 sm:h-[4.5rem] lg:h-20"
             />
           ))}
         </InfiniteSlider>
