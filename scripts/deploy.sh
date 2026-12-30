@@ -6,6 +6,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="$ROOT/.output/public"
 REMOTE_PATH="${REMOTE_PATH:-/domains/agenciaafrica.com.br/public_html}"
+REMOTE_PATH="/${REMOTE_PATH#/}"
 : "${FTP_HOST:?defina FTP_HOST}" "${FTP_USER:?defina FTP_USER}" "${FTP_PASS:?defina FTP_PASS}"
 
 BASE="ftp://${FTP_HOST}${REMOTE_PATH}"

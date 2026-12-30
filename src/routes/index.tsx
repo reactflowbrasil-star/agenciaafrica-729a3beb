@@ -10,7 +10,7 @@ import { DrawLineText } from "@/components/ui/draw-line-text";
 const logo = "https://agenciaafrica.lovable.app/__l5e/assets-v1/42641b7a-09e8-4bc3-996b-9634277af170/africa-logo.png";
 const introLogo = "/africa-logo-official.png";
 const backgroundTrack = "https://sexflow.com.br/sexflow/trilha.mp3";
-const narrationUrl = "https://agenciaafrica.lovable.app/__l5e/assets-v1/cf54ad2d-7ecb-4d05-b54e-6c76cc9b7c4c/africa-narracao.mp3";
+const narrationUrl = "/audio/africa-narracao.mp3";
 const lionForestUrl = "https://agenciaafrica.lovable.app/__l5e/assets-v1/a63ba6d8-d96e-49bb-8500-0eda4f7ef079/lion-forest-01.mp4";
 const introVideoUrls = ["https://agenciaafrica.lovable.app/__l5e/assets-v1/5d3e8bd4-5e05-49fc-afdc-4ff9fd9c000b/africa-bg.mp4", lionForestUrl] as const;
 const heroVideoUrls = [
@@ -550,7 +550,7 @@ function Index() {
         opacity={phase === "briefing" && !landingVisible ? 0.9 : 1}
       />
       <audio ref={musicRef} src={backgroundTrack} loop preload="none" onPlay={() => setMusicPlaying(true)} onPause={() => setMusicPlaying(false)} />
-      <audio ref={narrationRef} src={narrationUrl} preload="none" />
+      <audio ref={narrationRef} src={narrationUrl} preload="auto" />
       <audio ref={questionNarrationRef} preload="none" />
       <audio ref={answerReplyRef} preload="none" />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/90 via-background/12 to-background/20" />
@@ -936,7 +936,7 @@ function Narration({ audioRef, onDone }: { audioRef: RefObject<HTMLAudioElement 
   };
 
   const { fullText, words } = frame;
-  const activeIndex = words.reduce((last, word, index) => (word.progress > 0 ? index : last), -1);
+  const activeIndex = words.reduce((last, word, index) => (word.progress > 0.25 ? index : last), -1);
 
   return (
     <div className={`fixed inset-0 z-[55] flex flex-col items-center justify-center gap-8 bg-black/45 px-6 transition-opacity duration-700 ${fading ? "opacity-0" : "opacity-100"}`}>
@@ -951,7 +951,13 @@ function Narration({ audioRef, onDone }: { audioRef: RefObject<HTMLAudioElement 
             <span className="sr-only">{fullText}</span>
             <span key={frame.phraseIndex} aria-hidden="true" className="africa-narration-phrase">
               {words.map((word, index) => {
-                const eased = reducedMotion ? 1 : 1 - Math.pow(1 - Math.min(1, word.progress * 1.75), 3);
+                // Light each word over a short, fixed window from its cue instead of
+                // over its whole slot: trailing words inherit the pause that follows
+                // the phrase, which used to make the last word pop in early.
+                const slot = Math.max(0.08, word.end - word.start);
+                const fade = Math.min(0.4, slot);
+                const reveal = Math.min(1, Math.max(0, (word.progress * slot) / fade));
+                const eased = reducedMotion ? 1 : reveal * reveal * (3 - 2 * reveal);
                 return (
                   <Fragment key={`${word.word}-${index}`}>
                     <span
@@ -959,7 +965,7 @@ function Narration({ audioRef, onDone }: { audioRef: RefObject<HTMLAudioElement 
                       style={
                         reducedMotion
                           ? { opacity: word.progress > 0 ? 1 : 0 }
-                          : { opacity: word.progress > 0 ? eased : 0, transform: `translate3d(0, ${((1 - eased) * 0.14).toFixed(3)}em, 0)` }
+                          : { opacity: word.progress > 0 ? eased : 0, transform: `translate3d(0, ${((1 - eased) * 0.1).toFixed(3)}em, 0)` }
                       }
                     >
                       {word.word}

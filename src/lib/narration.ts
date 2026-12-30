@@ -25,7 +25,10 @@ export function getNarrationFrame(time: number, mediaDuration?: number): Narrati
   const lastWordStart = lastPhrase?.[lastPhrase.length - 1]?.[1] ?? 0;
   const timelineEnd = lastWordStart + 0.25;
   const hasDuration = mediaDuration !== undefined && Number.isFinite(mediaDuration) && mediaDuration > 0;
-  const cueTime = hasDuration ? time * (timelineEnd / mediaDuration) : time;
+  // Absorb small encoding differences, but never let a bogus reported duration
+  // (partial download, broken metadata) shift the whole reveal by seconds.
+  const drift = hasDuration ? Math.abs(mediaDuration - timelineEnd) / timelineEnd : 1;
+  const cueTime = hasDuration && drift <= 0.1 ? time * (timelineEnd / mediaDuration) : time;
   const progress = Math.min(1, Math.max(0, cueTime / timelineEnd));
   let phraseIndex = -1;
   NARRATION.forEach((phrase, index) => {

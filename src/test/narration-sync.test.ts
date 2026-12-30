@@ -27,6 +27,12 @@ describe("Narration closing sentence timing", () => {
     expect(frame.fullText.slice(0, frame.typed)).toBe("Muito prazer, somos a agência África.");
   });
 
+
+  it("ignores a reported duration that cannot belong to the narration", () => {
+    const frame = getNarrationFrame(21.2, 90);
+    expect(frame.phraseIndex).toBe(6);
+    expect(frame).toEqual(getNarrationFrame(21.2));
+  });
 });
 
 describe("Narration word cues", () => {
