@@ -879,7 +879,7 @@ function Narration({ audioRef, onDone }: { audioRef: RefObject<HTMLAudioElement 
       if (doneRef.current) return;
       doneRef.current = true;
       window.clearTimeout(fallbackTimer);
-      setFrame(getNarrationFrame(Number.MAX_SAFE_INTEGER, Number.isFinite(audio.duration) ? audio.duration : undefined));
+      setFrame(getNarrationFrame(Number.MAX_SAFE_INTEGER));
       setFading(true);
       window.setTimeout(() => onDoneRef.current(), 800);
     };
@@ -908,7 +908,7 @@ function Narration({ audioRef, onDone }: { audioRef: RefObject<HTMLAudioElement 
         time = lastAudio + Math.min(0.08, (now - lastWall) / 1000) * audio.playbackRate;
       }
       // Word slots can be 30ms apart, so every frame can carry a new reveal.
-      const nextFrame = getNarrationFrame(time, Number.isFinite(audio.duration) ? audio.duration : undefined);
+      const nextFrame = getNarrationFrame(time);
       const frameKey = `${nextFrame.phraseIndex}::${nextFrame.words.map((word) => word.progress.toFixed(3)).join(",")}`;
       if (frameKey !== lastFrameKey) {
         lastFrameKey = frameKey;

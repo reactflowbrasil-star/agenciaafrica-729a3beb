@@ -17,6 +17,7 @@ AFRICA is a Portuguese-language marketing agency site and interactive briefing a
 - The landing is a scroll-driven story. Keep ordinary scrolling continuous; avoid full-page snap behavior. Preload upcoming video scenes and preserve a visible scene until its successor can crossfade.
 - Narration is the timing source for spoken text. Use each word's deadline from `src/lib/narration.ts`; never add a minimum duration that delays a word past its slot.
 - The intro voice-over renders one span per word from `getNarrationFrame(...).words` and fades each word inside its own slot. Its type scale, tracking and caret live in the `.africa-narration*` rules in `src/styles.css`; keep the unspoken words in the DOM so lines never re-wrap.
+- The voice-over ships as `public/audio/africa-narracao.mp3` (30.85 s) and the cue table in `src/lib/narration.ts` holds onsets measured from that exact file, so `getNarrationFrame` consumes `audio.currentTime` unscaled. If the recording is ever re-rendered, re-measure every cue (forced alignment or ASR word timings) instead of shifting the old table; a stale table drifts by seconds by the closing lines.
 
 ## Design system and motion
 

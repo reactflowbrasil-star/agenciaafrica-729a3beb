@@ -17,18 +17,14 @@ export type NarrationFrame = {
 };
 
 // Reveal each word within its actual slot, including very short final words.
-export function getNarrationFrame(time: number, mediaDuration?: number): NarrationFrame {
-  // The word cues were authored against the original narration file. Let the
-  // loaded media duration be the master endpoint so a slightly different
-  // encoded/served audio duration cannot leave the final words trailing behind.
+// The cues are measured from the exact file that ships in /public/audio, so the
+// audio clock is used as-is: rescaling it against the media duration only ever
+// adds drift.
+export function getNarrationFrame(time: number): NarrationFrame {
   const lastPhrase = NARRATION[NARRATION.length - 1];
   const lastWordStart = lastPhrase?.[lastPhrase.length - 1]?.[1] ?? 0;
   const timelineEnd = lastWordStart + 0.25;
-  const hasDuration = mediaDuration !== undefined && Number.isFinite(mediaDuration) && mediaDuration > 0;
-  // Absorb small encoding differences, but never let a bogus reported duration
-  // (partial download, broken metadata) shift the whole reveal by seconds.
-  const drift = hasDuration ? Math.abs(mediaDuration - timelineEnd) / timelineEnd : 1;
-  const cueTime = hasDuration && drift <= 0.1 ? time * (timelineEnd / mediaDuration) : time;
+  const cueTime = time;
   const progress = Math.min(1, Math.max(0, cueTime / timelineEnd));
   let phraseIndex = -1;
   NARRATION.forEach((phrase, index) => {
@@ -54,4 +50,16 @@ export function getNarrationFrame(time: number, mediaDuration?: number): Narrati
 }
 
 
-export const NARRATION: [string, number][][] = [[["Nascemos", 0.2], ["para", 0.96], ["desafiar", 1.25], ["a", 1.95], ["mesmice.", 2.07]], [["Ideias", 3.0], ["frescas,", 3.53], ["execuções", 4.59], ["corajosas,", 5.48]], [["onde", 6.64], ["a", 6.9], ["cultura", 6.98], ["encontra", 7.49], ["os", 7.92], ["negócios.", 8.05]], [["Inquietos", 9.37], ["por", 10.13], ["natureza,", 10.31], ["provocadores", 11.26], ["por", 12.21], ["vocação.", 12.4]], [["O", 13.35], ["olhar", 13.48], ["da", 13.91], ["experiência,", 14.08], ["a", 15.02], ["alma", 15.15], ["de", 15.48], ["um", 15.61], ["estagiário.", 15.77]], [["Ginga", 16.78], ["brasileira", 17.26], ["no", 17.94], ["peito,", 18.09], ["ambição", 18.86], ["global", 19.39], ["nos", 19.91], ["passos.", 20.08]], [["Um", 21.13], ["templo", 21.49], ["erguido", 22.22], ["para", 23.02], ["quem", 23.45], ["acredita", 23.89], ["no", 24.69], ["poder", 24.85], ["das", 25.27], ["ideias,", 25.53]], [["porque", 26.68], ["quem", 27.2], ["respeita", 27.49], ["a", 28.13], ["propaganda", 28.27], ["honra", 29.24], ["a", 29.36], ["sua", 29.39], ["história.", 29.49]], [["Muito", 29.8], ["prazer,", 29.92], ["somos", 30.14], ["a", 30.29], ["agência", 30.32], ["África.", 30.48]]];
+// Word onsets measured from the served voice-over (forced alignment), so the
+// reveal cannot drift from the recording.
+export const NARRATION: [string, number][][] = [
+  [["Nascemos", 0.09], ["para", 0.69], ["desafiar", 0.96], ["a", 1.74], ["mesmice.", 2.05]],
+  [["Ideias", 3.01], ["frescas,", 3.48], ["execuções", 4.59], ["corajosas,", 5.28]],
+  [["onde", 6.63], ["a", 6.84], ["cultura", 6.9], ["encontra", 7.68], ["os", 8.08], ["negócios.", 8.28]],
+  [["Inquietos", 9.36], ["por", 9.99], ["natureza,", 10.17], ["provocadores", 11.22], ["por", 12.18], ["vocação.", 12.42]],
+  [["O", 13.32], ["olhar", 13.43], ["da", 13.8], ["experiência,", 13.89], ["a", 15.0], ["alma", 15.16], ["de", 15.51], ["um", 15.6], ["estagiário.", 15.69]],
+  [["Ginga", 16.77], ["brasileira", 17.25], ["no", 17.85], ["peito,", 18.03], ["ambição", 18.87], ["global", 19.35], ["nos", 19.89], ["passos.", 20.16]],
+  [["Um", 21.09], ["templo", 21.24], ["erguido", 21.63], ["para", 22.14], ["quem", 22.35], ["acredita", 22.56], ["no", 23.22], ["poder", 23.34], ["das", 23.67], ["ideias,", 23.85]],
+  [["porque", 24.63], ["quem", 24.93], ["respeita", 25.23], ["a", 25.7], ["propaganda", 25.87], ["honra", 26.67], ["a", 26.97], ["sua", 27.03], ["história.", 27.21]],
+  [["Muito", 28.11], ["prazer,", 28.38], ["somos", 29.22], ["a", 29.58], ["agência", 29.67], ["África.", 30.18]],
+];
