@@ -54,13 +54,14 @@ function FilmGrain() {
   );
 }
 
+// Local 720p masters, same set the hero backdrop cycles through.
 const DEFAULT_VIDEO_URLS = [
-  "https://agenciaafrica.lovable.app/__l5e/assets-v1/a63ba6d8-d96e-49bb-8500-0eda4f7ef079/lion-forest-01.mp4",
-  "https://videos.pexels.com/video-files/7710515/7710515-hd_1920_1080_25fps.mp4",
-  "https://videos.pexels.com/video-files/37516159/15894554_2560_1440_30fps.mp4",
-  "https://videos.pexels.com/video-files/37515895/15894471_2560_1440_30fps.mp4",
-  "https://videos.pexels.com/video-files/11528208/11528208-uhd_1440_2562_30fps.mp4",
-  "https://videos.pexels.com/video-files/35884354/15219737_1440_2560_30fps.mp4",
+  "/video/lion-forest.mp4",
+  "/video/savana.mp4",
+  "/video/lion-golden.mp4",
+  "/video/forest.mp4",
+  "/video/portrait-01.mp4",
+  "/video/portrait-02.mp4",
 ] as const;
 const DEFAULT_LOGO_URL = "https://agenciaafrica.lovable.app/__l5e/assets-v1/42641b7a-09e8-4bc3-996b-9634277af170/africa-logo.png";
 
