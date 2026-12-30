@@ -19,7 +19,8 @@ jobs:
         with:
           bun-version: latest
 
-      - run: bun install --frozen-lockfile
+      # bun.lock vem do Lovable; se ele ficar dessincronizado o install ainda resolve.
+      - run: bun install
 
       - run: bun run test
 
